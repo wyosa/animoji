@@ -100,7 +100,8 @@
   }
   .search .clear:hover { background: var(--surface-2); color: var(--text); }
   /* Packs sit in one row up to the right edge: if large tiles don't fit, the row gets .compact;
-     if those don't fit either, it scrolls sideways. The 3px padding leaves room for the selected ring. */
+     if those don't fit either, it wraps into more rows (.wrap) on wide screens and scrolls sideways
+     on phones. The 3px padding leaves room for the selected ring. */
   .packs {
     display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none;
     padding: 3px; margin: 13px -3px -3px;
@@ -125,6 +126,7 @@
   .packs.compact .pack-tile .art { width: 42px; font-size: 30px; }
   .packs.compact .pack-tile .name { font-size: 14px; }
   .packs.compact .pack-tile .n { font-size: 12px; }
+  .packs.wrap { flex-wrap: wrap; overflow-x: visible; }
   .tools { display: flex; align-items: center; gap: 20px; margin-left: auto; flex: none; }
   .size { display: flex; align-items: center; gap: 10px; color: var(--muted); }
   .size .range { width: 120px; }
@@ -775,13 +777,24 @@ function renderPacks() {
   const nav = $('#packs')
   if (nav.children.length !== tiles.length) nav.replaceChildren(...tiles)
   fitPacks()
+  // In a sideways-scrolling row, bring the selected pack into view.
+  const sel = packTiles.get(state.pack)
+  if (sel && !nav.classList.contains('wrap')) {
+    const left = sel.offsetLeft - nav.offsetLeft, right = left + sel.offsetWidth
+    if (left < nav.scrollLeft) nav.scrollLeft = left - 3
+    else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth + 3
+  }
 }
 
-// Large tiles while the row fits them; otherwise compact ones (and if those are cramped, the row scrolls).
+// Large tiles while the row fits them; otherwise compact ones. If even those don't fit,
+// wide screens wrap them into more rows and phones scroll the row sideways.
+const phone = matchMedia('(max-width: 760px)')
 function fitPacks() {
   const nav = $('#packs')
-  nav.classList.remove('compact')
-  if (nav.scrollWidth > nav.clientWidth + 1) nav.classList.add('compact')
+  nav.classList.remove('compact', 'wrap')
+  if (nav.scrollWidth <= nav.clientWidth + 1) return
+  nav.classList.add('compact')
+  if (nav.scrollWidth > nav.clientWidth + 1 && !phone.matches) nav.classList.add('wrap')
 }
 addEventListener('resize', fitPacks)
 document.fonts?.ready.then(fitPacks)
