@@ -30,9 +30,12 @@ jobs:
       - name: Assemble the site
         run: |
           mkdir -p _site/data
-          cp index.html _site/
           cp -R emojis _site/
           cp data/packs.js _site/data/
+          # Pages lets browsers cache files for 10 minutes. A new query string on every deploy
+          # makes a reloaded page pick up the fresh pack list instead of the cached one.
+          sed "s|src=\"data/packs.js\"|src=\"data/packs.js?v=${GITHUB_SHA::8}\"|" index.html > _site/index.html
+          grep -q 'src="data/packs.js?v=' _site/index.html
 
       - uses: actions/configure-pages@v6
 
